@@ -29,4 +29,4 @@ Delete a workspace from the workspace settings
 Workspace (API + UI)
 Scenario	Create	Verify	Delete
 UI → API	UI (POM)	API: GET /members/me/organizations	API: DELETE /organizations/{id}
-API → UI	API: POST /organizations	API (after the UI deletion)	U
+API → UI	API: POST /organizations	API (after the UI deletion)
