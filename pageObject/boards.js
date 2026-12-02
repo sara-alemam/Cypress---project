@@ -25,7 +25,7 @@ class Boards{
    chooseWorkspaceSitting=()=>cy.get('.BmRHtH7FIX0jcL').eq(0).click(); 
    deleteWorkspaceBut=()=>cy.get('[data-testid="delete-workspace-button"]').click();
    interWorkspaceName=()=>cy.get('#confirmWorkspaceName').type('project2{enter}');
-   confirmDeleteBut=()=>cy.get('[data-testid="delete-workspace-confirm-button"]');
+   confirmDeleteBut=()=>cy.get('[data-testid="delete-workspace-confirm-button"]').click();
 
 }
 

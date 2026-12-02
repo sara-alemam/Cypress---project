@@ -1,58 +1,48 @@
 
 import { boards } from "../pageObject/boards.js";
-import Login  from "../pageObject/loginn.js";
+import Login from "../pageObject/loginn.js";
 const loginPage = new Login();
 
-// describe('login ',function(){
+// Logs in once and caches the cookies, so later tests skip the Atlassian login.
+function loginToTrello(email, password) {
+    cy.session('trelloLogin', () => {
+        cy.visit('/');
+        loginPage.loginButton(); // still on trello.com, so the normal import works here
 
-//login
-//     it.only('login with vaild email and password',function(){
-//         cy.visit('/home');
-//         loginPage.loginButton();
+        // The cy.origin() callback runs in isolation: variables and imports from
+        // outside it are NOT available. Everything it needs must come through `args`.
+        cy.origin('https://id.atlassian.com', { args: { email, password } }, ({ email, password }) => {
+            // Atlassian's own page scripts sometimes throw errors; don't fail our test for them.
+            // (This handler must be registered INSIDE cy.origin to apply to that site.)
+            Cypress.on('uncaught:exception', () => false);
 
-//         cy.origin('https://id.atlassian.com', ()=>{
-//             // const loginn = Cypress.require <Login> '../pageObject/loginn.js';
-//             const Login = Cypress.require('../pageObject/loginn') ;
-//             const loginn = new Login();
-//             loginn.userEmail('saraalsyedalemam@hotmail.com');
-//             loginn.loginButton2();
-//             loginn.userpassword('1991book@@');
-//             loginn.passwordButton();
-           
+            cy.get('[data-testid="username"]', { timeout: 20000 }).should('be.visible').type(email);
+            cy.get('#login-submit').click();
+            cy.get('[data-testid="password"]', { timeout: 20000 }).should('be.visible').type(password, { log: false });
+            cy.get('#login-submit').click();
+        });
 
-//         });
-//         //cy.visit('https://trello.com/');
-//     });
-// });
+        // Wait until Atlassian has redirected back to Trello before the session is saved.
+        // If Atlassian asks for an emailed verification code, type it by hand in the
+        // `npx cypress open` browser within 3 minutes; the test continues after that.
+        // Wait for the logged-in boards page (/u/<user>/boards) so all Trello cookies are set.
+        cy.url({ timeout: 180000 }).should('match', /trello\.com\/u\//);
+    }, { cacheAcrossSpecs: true });
+}
+
+// Opens Trello and waits until it really shows the logged-in boards page.
+// (Trello may first bounce through id.atlassian.com to re-check the login.)
+function openTrelloHome() {
+    cy.visit('/');
+    cy.url({ timeout: 60000 }).should('match', /trello\.com\/u\//);
+}
 
 describe('create and delete workspace ', function () {
     beforeEach('login', function () {
-        cy.visit('/home');
-                cy.get('[data-uuid="MJFtCCgVhXrVl7v9HA7EH_login"]')
-                .first()
-                .click();
-                cy.origin('https://id.atlassian.com/', function(){
-                    cy.get('#username').type('saraalsyedalemam@hotmail.com');
-                    cy.get('#login-submit').click();
-                    cy.get('#password').type('1991book@@');
-                    cy.get('#login-submit').click();})
-        
-        // cy.visit('/home');
-        
+        loginToTrello(Cypress.env('email'), Cypress.env('password'));
+        openTrelloHome(); // cy.session leaves a blank page, so open Trello again
+    });
 
-        // cy.origin('https://id.atlassian.com/',() => {
-        //     const loginn = Cypress.require('../pageObject/loginn.js');
-        //     const login = new Login();
-        //     login.userEmail('saraalsyedalemam@hotmail.com');
-        //     login.loginButton2();
-        //     login.userpassword('1991book@@');
-        //     login.passwordButton();
-
-
-
-        // });
-
-     });
     it('create new workspace', function () {
 
         //new workspace
@@ -76,8 +66,8 @@ describe('create and delete workspace ', function () {
         boards.inputchooseType();
         boards.submitButton();
         boards.showLaterBut();
-        
-        //delete 
+
+        //delete
         boards.chooseLastWorkSpace();
         cy.wait(3000);
         boards.settingButton();
@@ -89,4 +79,3 @@ describe('create and delete workspace ', function () {
 
 
 });
-
